@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI Architecture Patterns</title>
+<meta name="author" content="Indiana Lozano">
+<meta name="description" content="A field guide to AI architecture patterns and production best practices, by Indiana Lozano.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"TechArticle","headline":"AI Architecture Patterns","author":{"@type":"Person","name":"Indiana Lozano","url":"https://github.com/IndianaLozano"},"datePublished":"2026-11-26","license":"https://creativecommons.org/licenses/by-nc-nd/4.0/","inLanguage":"en"}
+</script>
+<style>
+/* Layout: a pattern catalog. Sticky index on wide screens, cards as spec sheets, flows drawn as pipelines. */
+:root{
+  --bg:#F3F5F7; --surface:#FFFFFF; --ink:#141A22; --muted:#5A6573; --line:#D9DFE6;
+  --accent:#0B7A75; --accent-soft:#E0F1EF; --signal:#B86E00; --signal-soft:#FBEFD9; --danger:#B4232F;
+  --display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1216; --surface:#161C22; --ink:#E7ECF1; --muted:#97A3B1; --line:#2A333D;
+  --accent:#3CC2B8; --accent-soft:#11302E; --signal:#F0B24A; --signal-soft:#3A2A10; --danger:#F2727C; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1216; --surface:#161C22; --ink:#E7ECF1; --muted:#97A3B1; --line:#2A333D;
+  --accent:#3CC2B8; --accent-soft:#11302E; --signal:#F0B24A; --signal-soft:#3A2A10; --danger:#F2727C; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--body);margin:0}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;line-height:1.15;margin:0}
+.label{font:600 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+
+/* Hero */
+header.hero{padding-block:56px 40px;border-bottom:1px solid var(--line)}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:48px;align-items:end}
+.hero h1{font-size:clamp(2.4rem,6vw,4.4rem);font-weight:700;letter-spacing:-.02em}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero p.lede{font-size:1.15rem;color:var(--muted);max-width:56ch;margin:20px 0 0}
+.byline{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:24px;font:500 13px/1.4 var(--mono);color:var(--muted)}
+.byline b{color:var(--ink);font-weight:600}
+.pipeline-hero{font-family:var(--mono);font-size:13px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px}
+.pipeline-hero .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pipeline-hero .row + .row{margin-top:10px}
+.rule{margin:14px 0 0;color:var(--muted);font-size:12px}
+
+/* Layout */
+.layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:40px;padding-block:40px}
+nav.index{position:sticky;top:calc(env(safe-area-inset-top,0px) + 20px);align-self:start;font-size:14px}
+nav.index ol{list-style:none;padding:0;margin:10px 0 24px;display:grid;gap:2px}
+nav.index a{display:flex;gap:10px;text-decoration:none;color:var(--ink);padding:4px 8px;border-radius:6px}
+nav.index a:hover{background:var(--accent-soft)}
+nav.index a span{font:12px/1.9 var(--mono);color:var(--muted);min-width:40px}
+main{min-width:0;display:grid;gap:56px}
+
+/* Section heads */
+.sec-head{display:grid;gap:10px;margin-bottom:22px}
+.sec-head h2{font-size:clamp(1.6rem,3.5vw,2.2rem)}
+.sec-head p{margin:0;color:var(--muted);max-width:65ch}
+
+/* Filter */
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.chip{font:500 13px/1 var(--body);border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:9px 14px;border-radius:999px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+/* Pattern cards */
+.cards{display:grid;gap:18px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:24px;display:grid;gap:16px;scroll-margin-top:24px}
+.card.hl{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.card-top{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;justify-content:space-between}
+.card h3{font-size:1.45rem}
+.card .id{font:600 12px/1 var(--mono);color:var(--accent);margin-right:10px}
+.cat{font:600 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:6px 9px;border-radius:5px;background:var(--accent-soft);color:var(--accent)}
+.one{margin:0;font-size:1.05rem}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font:500 12.5px/1.3 var(--mono);padding:14px;border-radius:8px;background:var(--bg);border:1px dashed var(--line)}
+.node{background:var(--surface);border:1px solid var(--line);padding:7px 10px;border-radius:6px;white-space:nowrap}
+.node.llm{border-color:var(--accent);color:var(--accent)}
+.node.gate{border-color:var(--signal);color:var(--signal)}
+.arr{color:var(--muted)}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.facts div{min-width:0}
+.facts h4{margin:0 0 6px;font:600 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.facts p{margin:0;font-size:14.5px}
+.facts .trade h4{color:var(--signal)}
+.tip{font-size:14px;padding:12px 14px;border-radius:8px;background:var(--signal-soft);display:flex;gap:10px}
+.tip b{font-family:var(--mono);font-size:12px;color:var(--signal);white-space:nowrap;padding-top:2px}
+.card-foot{display:flex;justify-content:flex-end}
+.link-btn{font:500 12px/1 var(--mono);background:none;border:none;color:var(--muted);cursor:pointer;padding:6px}
+.link-btn:hover{color:var(--accent)}
+
+/* Picker */
+.picker{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.qs{display:grid;gap:8px}
+.q{display:flex;gap:12px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;cursor:pointer}
+.q input{margin-top:4px;accent-color:var(--accent);width:18px;height:18px;flex:none}
+.q span{font-size:15px}
+.result{background:var(--ink);color:var(--bg);border-radius:12px;padding:22px;align-self:start;position:sticky;top:calc(env(safe-area-inset-top,0px) + 20px)}
+.result h3{font-size:1.3rem;margin-bottom:12px}
+.result ol{margin:0;padding-left:20px;display:grid;gap:8px}
+.result a{color:inherit}
+.result small{display:block;margin-top:14px;opacity:.7;font-size:13px}
+
+/* Practices */
+.practices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border-top:1px solid var(--line)}
+.practice{padding:18px 18px 18px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px}
+.practice:nth-child(odd){border-right:1px solid var(--line)}
+.practice:nth-child(even){padding-left:18px}
+.practice .n{font:600 12px/1.6 var(--mono);color:var(--accent)}
+.practice h3{font-size:1.05rem;font-family:var(--body);font-weight:600;margin-bottom:4px}
+.practice p{margin:0;font-size:14.5px;color:var(--muted)}
+
+/* Security spotlight */
+.spot{background:var(--surface);border:1px solid var(--line);border-left:0;border-radius:12px;overflow:hidden;display:grid;grid-template-columns:8px minmax(0,1fr)}
+.spot::before{content:"";background:repeating-linear-gradient(-45deg,var(--signal) 0 6px,transparent 6px 12px)}
+.spot-in{padding:26px;display:grid;gap:14px}
+.spot table{width:100%;border-collapse:collapse;font-size:14.5px}
+.spot th,.spot td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.spot th{font:600 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.spot td:first-child{font-family:var(--mono);font-size:13px;white-space:nowrap}
+.tbl{overflow-x:auto}
+
+/* Footer */
+footer{border-top:1px solid var(--line);padding-block:32px 48px;font-size:14px;color:var(--muted)}
+.foot-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.cite{font:13px/1.6 var(--mono);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px;color:var(--ink);word-break:break-word}
+.copy{margin-top:8px;font:600 12px/1 var(--mono);background:var(--accent);color:var(--surface);border:0;border-radius:6px;padding:9px 12px;cursor:pointer}
+
+@media (max-width:900px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  nav.index{display:none}
+  .hero-grid,.picker,.foot-grid{grid-template-columns:minmax(0,1fr)}
+  .result{position:static}
+}
+@media (max-width:640px){
+  .facts,.practices{grid-template-columns:minmax(0,1fr)}
+  .practice,.practice:nth-child(even){padding-left:0;padding-right:0;border-right:0}
+  .card{padding:18px}
+  header.hero{padding-block:36px 28px}
+}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}.card{transition:border-color .2s,box-shadow .2s}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="label">Field guide · v1.0</div>
+      <h1 style="margin-top:14px">AI Architecture <em>Patterns</em></h1>
+      <p class="lede">Twelve patterns for building LLM systems that survive production. Each one covers what it solves, how the pieces connect, when to skip it, and what it costs.</p>
+      <div class="byline"><span>By <b>Indiana Lozano</b></span><span>Senior Software Engineer · Argentina</span><span>First published 2026-11-26</span></div>
+    </div>
+    <div class="pipeline-hero" aria-label="Rule of thumb diagram">
+      <div class="label" style="margin-bottom:12px">The rule of thumb</div>
+      <div class="row"><span class="node">Single prompt</span><span class="arr">→</span><span class="node">Workflow</span><span class="arr">→</span><span class="node llm">Agent</span></div>
+      <p class="rule">Move right only when evals prove the simpler step fails. Each step trades predictability and cost for flexibility.</p>
+    </div>
+  </div>
+</header>
+
+<div class="wrap layout">
+  <nav class="index" aria-label="Contents">
+    <div class="label">Contents</div>
+    <ol id="toc"></ol>
+    <div class="label">Sections</div>
+    <ol>
+      <li><a href="#picker"><span>→</span>Pattern picker</a></li>
+      <li><a href="#security"><span>→</span>Securing agents</a></li>
+      <li><a href="#practices"><span>→</span>Best practices</a></li>
+      <li><a href="#cite"><span>→</span>License &amp; citation</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <section id="patterns">
+      <div class="sec-head">
+        <div class="label">Catalog</div>
+        <h2>The patterns</h2>
+        <p>Grouped by what they control: how steps are wired (workflow), who decides the next step (agentic), where knowledge comes from, and what keeps it safe in production.</p>
+      </div>
+      <div class="filters" id="filters" role="group" aria-label="Filter by category"></div>
+      <div class="cards" id="cards"></div>
+    </section>
+
+    <section id="picker">
+      <div class="sec-head">
+        <div class="label">Interactive</div>
+        <h2>Pattern picker</h2>
+        <p>Tick what is true about your use case. The list on the right builds the smallest architecture that covers it.</p>
+      </div>
+      <div class="picker">
+        <div class="qs" id="qs"></div>
+        <div class="result" aria-live="polite">
+          <h3>Your starting architecture</h3>
+          <ol id="rec"></ol>
+          <small>Guardrails and evals are always included. Ship them before you add anything else.</small>
+        </div>
+      </div>
+    </section>
+
+    <section id="security">
+      <div class="spot">
+        <div class="spot-in">
+          <div class="label">Spotlight · platform security</div>
+          <h2 style="font-size:clamp(1.5rem,3vw,2rem)">An agent is a workload. Give it an identity.</h2>
+          <p style="margin:0;max-width:65ch">Most AI tutorials stop at the prompt. In production, an agent calls tools, reads data and takes actions, so the same rules we apply to microservices apply to it. A prompt can't enforce least privilege. Your infrastructure has to.</p>
+          <div class="tbl"><table>
+            <thead><tr><th>Control</th><th>Applied to an AI agent</th></tr></thead>
+            <tbody>
+              <tr><td>Workload identity</td><td>Each agent runs with its own identity (for example a SPIFFE ID or cloud workload identity), never a shared API key copied into the prompt or config.</td></tr>
+              <tr><td>mTLS</td><td>Agent ↔ tool server traffic (MCP servers included) is mutually authenticated, so a tool only answers agents it can verify.</td></tr>
+              <tr><td>Scoped, short-lived tokens</td><td>Tools receive the end user's delegated scope (OAuth token exchange), so the agent can never do more than the person who asked.</td></tr>
+              <tr><td>Policy outside the model</td><td>Authorization is decided by a policy engine at the tool boundary. Text the model reads, including injected text, can't grant access.</td></tr>
+              <tr><td>Audit trail</td><td>Every tool call is logged with agent identity, user, arguments and result, and traces link it back to the prompt.</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="practices">
+      <div class="sec-head">
+        <div class="label">Checklist</div>
+        <h2>Production best practices</h2>
+        <p>The habits that separate a demo from a system people depend on.</p>
+      </div>
+      <div class="practices" id="pr"></div>
+    </section>
+  </main>
+</div>
+
+<footer id="cite">
+  <div class="wrap foot-grid">
+    <div>
+      <div class="label" style="margin-bottom:10px">License &amp; authorship</div>
+      <p style="margin:0 0 10px">© 2026 Indiana Lozano. Text, diagrams and structure are licensed under <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/" rel="license">CC BY-NC-ND 4.0</a>: you may share it with credit, but not sell it or publish modified versions. Code samples in the repository are MIT.</p>
+      <p style="margin:0">Source and version history: <a href="https://github.com/IndianaLozano/ai-architecture-patterns">github.com/IndianaLozano/ai-architecture-patterns</a></p>
+    </div>
+    <div>
+      <div class="label" style="margin-bottom:10px">Cite this guide</div>
+      <div class="cite" id="citeText">Lozano, I. (2026). AI Architecture Patterns: a field guide for production LLM systems (v1.0). https://github.com/IndianaLozano/ai-architecture-patterns</div>
+      <button class="copy" id="copyBtn" type="button">Copy citation</button>
+    </div>
+  </div>
+</footer>
+
+<script>
+const P = [
+ {id:"chain",code:"AP-01",name:"Prompt Chaining",cat:"Workflow",
+  one:"Split a task into fixed steps, where each LLM call works on the previous call's output.",
+  flow:[["Input"],["LLM: outline","llm"],["Check","gate"],["LLM: draft","llm"],["LLM: polish","llm"],["Output"]],
+  use:"The task breaks cleanly into known steps, such as extract, then transform, then format.",
+  skip:"Steps depend on what earlier steps discover. Use an agent there.",
+  trade:"Each hop adds latency and a place to fail. In return, each step is easy to test on its own.",
+  tip:"Put a cheap programmatic check (schema, length, regex) between steps to fail fast."},
+ {id:"route",code:"AP-02",name:"Routing",cat:"Workflow",
+  one:"Classify the input first, then send it to a specialised prompt, model or pipeline.",
+  flow:[["Input"],["Classifier","llm"],["Route A | B | C","gate"],["Specialist","llm"],["Output"]],
+  use:"Inputs fall into distinct categories that need different handling or different model sizes.",
+  skip:"Categories overlap heavily, so misroutes would cost more than one general prompt.",
+  trade:"A cheap small model handles easy cases and saves cost, but a misclassified input fails quietly.",
+  tip:"Log the router's decision and confidence. A low-confidence route should fall back to the general path."},
+ {id:"parallel",code:"AP-03",name:"Parallelization",cat:"Workflow",
+  one:"Run independent LLM calls at the same time, then merge them (sectioning) or vote on them (voting).",
+  flow:[["Input"],["Fan-out"],["LLM ×N","llm"],["Aggregate / vote","gate"],["Output"]],
+  use:"Subtasks are independent, or you need several opinions for confidence, as in a content check.",
+  skip:"Steps depend on each other, or the budget can't absorb N× the token cost.",
+  trade:"Latency goes down and reliability goes up, while cost scales with N.",
+  tip:"Use your platform's batch or async APIs and cap concurrency so you don't hit rate limits."},
+ {id:"orch",code:"AP-04",name:"Orchestrator–Workers",cat:"Agentic",
+  one:"A lead model plans the work at run time, hands subtasks to worker calls, and combines the results.",
+  flow:[["Task"],["Orchestrator","llm"],["Workers (dynamic)","llm"],["Synthesis","llm"],["Output"]],
+  use:"You can't know the subtasks in advance, as in multi-file code changes or research across sources.",
+  skip:"The breakdown is always the same. A fixed chain is cheaper and easier to debug.",
+  trade:"Very flexible, but token use is high and traces get harder to read.",
+  tip:"Give each worker a narrow brief and its own context. Workers return summaries, not raw dumps."},
+ {id:"evalopt",code:"AP-05",name:"Evaluator–Optimizer",cat:"Workflow",
+  one:"One call generates, another critiques against clear criteria, and the loop repeats until the work passes.",
+  flow:[["Draft","llm"],["Evaluator","gate"],["Feedback"],["Revise","llm"],["Pass → Output"]],
+  use:"Good output can be checked (tests pass, rubric met, translation reviewed) and iteration measurably helps.",
+  skip:"No clear criteria exist. The loop just churns.",
+  trade:"Higher quality, with unbounded cost unless you cap iterations.",
+  tip:"Set a hard max-iterations limit, and prefer deterministic evaluators (tests, linters) over LLM judges."},
+ {id:"agent",code:"AP-06",name:"Tool-Using Agent Loop",cat:"Agentic",
+  one:"The model reasons, calls a tool, reads the result and repeats until the goal is met or a limit is reached.",
+  flow:[["Goal"],["LLM: think","llm"],["Tool call"],["Observe"],["↺ loop"],["Stop condition","gate"]],
+  use:"Open-ended tasks where the number of steps is unknown and the environment gives feedback.",
+  skip:"You need predictable latency and cost, or mistakes are expensive and hard to detect.",
+  trade:"Most capable and least predictable. Errors can compound across steps.",
+  tip:"Design tools like a public API: clear names, typed arguments, helpful errors, idempotent where possible."},
+ {id:"rag",code:"AP-07",name:"Retrieval-Augmented Generation",cat:"Knowledge",
+  one:"Fetch relevant documents at query time and ground the answer in them, with citations.",
+  flow:[["Query"],["Hybrid search"],["Rerank"],["Context"],["LLM + citations","llm"]],
+  use:"Answers depend on private, large or frequently changing data.",
+  skip:"The whole corpus fits in the context window and rarely changes. Load it directly and use prompt caching.",
+  trade:"Answer quality is capped by retrieval quality. Bad chunks produce confident wrong answers.",
+  tip:"Combine keyword (BM25) and vector search, add a reranker, and evaluate retrieval separately from generation."},
+ {id:"tools",code:"AP-08",name:"Tool Gateway (MCP)",cat:"Knowledge",
+  one:"Expose systems to models through a standard tool protocol such as Model Context Protocol, instead of custom glue for each app.",
+  flow:[["Agent","llm"],["MCP client"],["mTLS + authz","gate"],["MCP server"],["Your system"]],
+  use:"Several agents or apps need the same capabilities, or you want to swap models without rewiring.",
+  skip:"There's one model with one tool. A direct function call is simpler.",
+  trade:"A clean boundary and reuse, plus one more service to secure and operate.",
+  tip:"Treat every MCP server as a production API: authentication, rate limits, input validation and audit logs."},
+ {id:"memory",code:"AP-09",name:"Memory Layers",cat:"Knowledge",
+  one:"Separate working context (this task) from long-term memory (facts and preferences kept across sessions).",
+  flow:[["Turn"],["Working context"],["Summarise / extract","llm"],["Memory store"],["Recall next session"]],
+  use:"Users come back and expect continuity, or tasks run longer than one context window.",
+  skip:"Interactions are one-off. Memory adds privacy obligations for no benefit.",
+  trade:"Better personalisation, plus risks of stale facts, memory poisoning and privacy exposure.",
+  tip:"Let users view and delete what's remembered, and store provenance with every memory."},
+ {id:"guard",code:"AP-10",name:"Guardrails Sandwich",cat:"Production",
+  one:"Validate inputs before the model and outputs after it, with checks that live outside the prompt.",
+  flow:[["Input"],["Input checks","gate"],["LLM","llm"],["Output checks","gate"],["User"]],
+  use:"Always. The open questions are how strict the checks are and where they run.",
+  skip:"Never skip it. Scale it down for internal prototypes.",
+  trade:"Extra latency and occasional false positives, in exchange for safety and schema guarantees.",
+  tip:"Use structured outputs (JSON schema) so validation is a parse, not a guess."},
+ {id:"hitl",code:"AP-11",name:"Human-in-the-Loop Gate",cat:"Production",
+  one:"Pause before irreversible or high-impact actions and ask a person to approve them.",
+  flow:[["Agent plan","llm"],["Risk check","gate"],["Human approves"],["Execute"],["Audit log"]],
+  use:"The action moves money, deletes data, contacts customers or can't be undone.",
+  skip:"Actions are read-only or trivially reversible. Gates there teach people to click approve without reading.",
+  trade:"Slower throughput in exchange for accountability and trust.",
+  tip:"Show the exact action and its diff, not the model's reasoning. Make reject as easy as approve."},
+ {id:"cache",code:"AP-12",name:"Caching & Model Cascade",cat:"Production",
+  one:"Reuse repeated prompt prefixes, and try a small model first, moving to a bigger one only when needed.",
+  flow:[["Request"],["Prompt cache"],["Small model","llm"],["Confident?","gate"],["Large model","llm"]],
+  use:"Long shared system prompts or documents, high volume, or cost and latency pressure.",
+  skip:"Low traffic with highly unique prompts, where caching rarely hits.",
+  trade:"Big cost and latency savings, plus more moving parts to tune and monitor.",
+  tip:"Put stable content (instructions, docs) first and variable content last so prefix caching works."}
+];
+
+const PRACTICES = [
+ ["Start with evals, not prompts","Write 20–50 real test cases with expected outcomes before tuning. Every change is measured against them in CI."],
+ ["Choose the simplest pattern that passes","A single well-written prompt beats a fragile agent. Add complexity only when an eval shows a gap."],
+ ["Trace everything","Log prompts, tool calls, tokens, latency and cost per request, using OpenTelemetry-style spans linked to a trace ID."],
+ ["Version prompts like code","Prompts live in the repo, go through review, and ship behind flags so you can roll back."],
+ ["Use structured outputs","Ask for JSON that matches a schema. Parsing is deterministic, and failures are visible."],
+ ["Budget every request","Set token, time and step limits per request and per user. Agents without limits become invoices."],
+ ["Defend against prompt injection","Treat all retrieved and tool content as untrusted data. Enforce permissions at the tool boundary, never in the prompt."],
+ ["Make tools idempotent and safe","Retries happen. Use idempotency keys, dry-run modes and clear error messages the model can act on."],
+ ["Plan for model change","Keep the model behind an interface, pin versions, and re-run evals before each upgrade."],
+ ["Keep a human escape hatch","Users can always reach a person, correct the system, and see why it did what it did."]
+];
+
+const QS = [
+ {t:"The steps are always the same and known in advance", add:["chain"]},
+ {t:"Requests fall into clearly different types", add:["route"]},
+ {t:"Parts of the work are independent of each other", add:["parallel"]},
+ {t:"The steps can only be decided once the work starts", add:["orch","agent"]},
+ {t:"Quality can be checked by a test, rubric or reviewer", add:["evalopt"]},
+ {t:"Answers depend on private or frequently changing data", add:["rag"]},
+ {t:"Several apps or agents need the same internal systems", add:["tools"]},
+ {t:"Users return and expect it to remember them", add:["memory"]},
+ {t:"It can take actions that are costly or irreversible", add:["hitl"]},
+ {t:"High volume, or cost and latency really matter", add:["cache"]}
+];
+
+const $ = s => document.querySelector(s);
+const byId = Object.fromEntries(P.map(p=>[p.id,p]));
+const esc = s => s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function flowHTML(f){
+  return f.map((n,i)=>`<span class="node ${n[1]||""}">${esc(n[0])}</span>${i<f.length-1?'<span class="arr" aria-hidden="true">→</span>':""}`).join("");
+}
+function cardHTML(p){
+  return `<article class="card" id="${p.id}" data-cat="${p.cat}">
+    <div class="card-top"><h3><span class="id">${p.code}</span>${esc(p.name)}</h3><span class="cat">${p.cat}</span></div>
+    <p class="one">${esc(p.one)}</p>
+    <div class="flow" role="img" aria-label="Flow: ${esc(p.flow.map(n=>n[0]).join(", then "))}">${flowHTML(p.flow)}</div>
+    <div class="facts">
+      <div><h4>Use when</h4><p>${esc(p.use)}</p></div>
+      <div><h4>Skip when</h4><p>${esc(p.skip)}</p></div>
+      <div class="trade"><h4>Trade-off</h4><p>${esc(p.trade)}</p></div>
+    </div>
+    <div class="tip"><b>PRACTICE</b><span>${esc(p.tip)}</span></div>
+    <div class="card-foot"><button class="link-btn" type="button" data-link="${p.id}">Copy link to ${p.code}</button></div>
+  </article>`;
+}
+
+$("#cards").innerHTML = P.map(cardHTML).join("");
+$("#toc").innerHTML = P.map(p=>`<li><a href="#${p.id}"><span>${p.code}</span>${esc(p.name)}</a></li>`).join("");
+$("#pr").innerHTML = PRACTICES.map((x,i)=>`<div class="practice"><span class="n">${String(i+1).padStart(2,"0")}</span><div><h3>${esc(x[0])}</h3><p>${esc(x[1])}</p></div></div>`).join("");
+
+const cats = ["All","Workflow","Agentic","Knowledge","Production"];
+$("#filters").innerHTML = cats.map((c,i)=>`<button class="chip" type="button" id="f-${c}" aria-pressed="${i===0}">${c}</button>`).join("");
+$("#filters").addEventListener("click",e=>{
+  const b=e.target.closest(".chip"); if(!b) return;
+  document.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  const c=b.textContent;
+  document.querySelectorAll(".card").forEach(card=>card.hidden = !(c==="All"||card.dataset.cat===c));
+});
+
+$("#qs").innerHTML = QS.map((q,i)=>`<label class="q" for="q${i}"><input type="checkbox" id="q${i}" data-i="${i}"><span>${esc(q.t)}</span></label>`).join("");
+const DEFAULT_ON=[5,8];
+DEFAULT_ON.forEach(i=>$("#q"+i).checked=true);
+function recompute(){
+  const ids=new Set();
+  document.querySelectorAll("#qs input:checked").forEach(c=>QS[c.dataset.i].add.forEach(a=>ids.add(a)));
+  ids.add("guard");
+  const order=P.map(p=>p.id).filter(id=>ids.has(id));
+  $("#rec").innerHTML = order.map(id=>`<li><a href="#${id}">${byId[id].code} · ${esc(byId[id].name)}</a></li>`).join("");
+  document.querySelectorAll(".card").forEach(c=>c.classList.toggle("hl",ids.has(c.id)&&ids.size>1));
+}
+$("#qs").addEventListener("change",recompute); recompute();
+
+async function copyText(text,btn,done){
+  try{ await navigator.clipboard.writeText(text); }
+  catch(e){ const r=document.createRange(); r.selectNodeContents($("#citeText")); const s=getSelection(); s.removeAllRanges(); s.addRange(r); }
+  const old=btn.textContent; btn.textContent=done; setTimeout(()=>btn.textContent=old,1600);
+}
+$("#copyBtn").addEventListener("click",e=>copyText($("#citeText").textContent,e.currentTarget,"Copied"));
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-link]"); if(!b) return;
+  const url=location.href.split("#")[0]+"#"+b.dataset.link;
+  navigator.clipboard.writeText(url).then(()=>{b.textContent="Link copied";setTimeout(()=>b.textContent="Copy link to "+byId[b.dataset.link].code,1600)}).catch(()=>{location.hash=b.dataset.link});
+});
+</script>
+</body>
+</html>
